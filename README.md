@@ -4,15 +4,17 @@
 
 Arrange a set of Mac windows with one shortcut. Give your editor twice the space of your terminal, compare three AI assistants, or stack browser windows on a portrait display.
 
+**[Try the layout planner in your browser](https://peperoni437.github.io/mesa-ia/)** without installing anything. Choose **Desk** and set **Width** to `1641`. The windows need one more point. At `1642` they fit exactly. Choose **Download JSON** to check the same layout in Swift.
+
 **What happens when an app refuses to shrink?** Mesa IA measures the result, reserves the space that window needs and divides the rest again. If the windows still overlap or a display disconnects, it tries to restore the previous layout.
 
 ![A layout calculated by mesa-plan. The first column needs at least 520 points. The other two receive 885 and 443 points.](docs/desk.svg)
 
 This preview comes from [desk.json](Examples/desk.json). The same Swift code drives the menu bar app, the command-line planner and the reusable [MesaLayout](Sources/MesaLayout) library. No accounts, model APIs or third-party packages are required.
 
-The JSON examples use some sizes and spacing values outside the menu presets. To reproduce your own settings in the planner, choose **Export layout**.
+The JSON examples use some sizes and spacing values outside the menu presets. To try your own settings, choose **Export layout** in the Mac app and load the file under **Open a recipe** in the browser. The planner calculates the frames locally and leaves your windows alone.
 
-## Try it without moving windows
+## Check a layout in Swift
 
 Use a Swift 6 toolchain. On macOS, [Apple's Command Line Tools](https://developer.apple.com/xcode/resources/) are enough. From the repository root, run
 
@@ -21,6 +23,8 @@ bash Scripts/test.sh
 .build/mesa/mesa-plan Examples/desk.json
 .build/mesa/mesa-plan --svg Examples/portrait.json > portrait.svg
 ```
+
+To compare the browser result, save the download as `mesa-layout.json` in the repository root and run `.build/mesa/mesa-plan mesa-layout.json`. At 1,642 points the three widths should be `520`, `660` and `390`.
 
 Calling the scripts with `bash` works even if a web upload removed their executable flags. The test script compiles the planner and runs the same layout engine against simulated windows. Open `portrait.svg` in a browser to see three rows on a vertical display. You can also use `swift run mesa-plan Examples/desk.json` with Swift Package Manager.
 
