@@ -23,6 +23,17 @@ private func reject(_ layout: Layout, _ expected: LayoutError) throws {
 }
 
 func knownLayouts() throws {
+    // Keep the opposite edge fixed, so a stricter check there cannot mask a regression.
+    let box = Layout(area: Frame(width: 100, height: 100), tiles: [Tile()])
+    for delta in [2, 3] {
+        let span = 100 - delta
+        for measured in [
+            Frame(x: delta, width: span, height: 100), Frame(width: span, height: 100),
+            Frame(y: delta, width: 100, height: span), Frame(width: 100, height: span),
+        ] {
+            try check(box.fits([measured]) == (delta == 2), "Unexpected edge tolerance for \(measured)")
+        }
+    }
     let area = Frame(x: -1920, y: -1010, width: 1920, height: 1010)
     let layout = Layout(area: area)
     let actual = try layout.frames()
