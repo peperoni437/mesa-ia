@@ -1,5 +1,10 @@
 # Change log
 
+## Unreleased
+
+- Try layouts in the bilingual [browser planner](https://peperoni437.github.io/mesa-ia/), open an exported layout and download JSON to reproduce the result with `mesa-plan`.
+- The menu now reports the outcome of **Preview** and **Export layout** separately. Cancelling the save dialog keeps the previous status.
+
 ## 1.0.1
 
 - After an interrupted undo, the English and Spanish Accessibility prompts now direct you back to **Undo last layout**. Starting another arrangement could replace the saved window positions.
