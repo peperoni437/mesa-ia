@@ -18,6 +18,8 @@ An omitted file uses the sample desk. A single dash reads standard input. JSON o
 
 The menu app's **Export layout** command produces the same data format. Each input must contain all the fields below with these types. Additional JSON fields are ignored.
 
+For a round trip through the [browser planner](index.html), use UTF-8 and a single value for each field. Two JSON readers can choose different values when a key is repeated. The planner refuses those files, including repeated keys in extra objects. It also checks field names in the layout, area and tiles for unpaired Unicode surrogates and limits nesting to 512 containers. A download contains just the geometry fields below, including the screen origin. To share the sizes without revealing monitor positions, first set both origin coordinates to zero.
+
 ```json
 {
   "area": {"x": -1920, "y": 24, "width": 1920, "height": 1040},
