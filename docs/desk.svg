@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="662" viewBox="0 0 1024 662" role="img" aria-labelledby="title description">
+<title id="title">Mesa IA · 1920 × 1040 pt</title>
+<desc id="description">3 columns. 520 by 1000 points, 885 by 1000 points, 443 by 1000 points.</desc>
+<rect width="1024" height="662" rx="26" fill="#101825"/>
+<g font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" fill="#F5F7FD">
+<rect x="34" y="28" width="8" height="22" rx="3" fill="#6FE4C4"/>
+<rect x="45" y="28" width="8" height="22" rx="3" fill="#FFA382"/>
+<rect x="56" y="28" width="8" height="22" rx="3" fill="#86B9FF"/>
+<text x="78" y="49" font-size="27" font-weight="700">Mesa IA</text>
+<text x="990" y="47" font-size="21" fill="#C5CFE0" text-anchor="end">1920 × 1040 pt</text>
+<rect x="32.0" y="78.0" width="960.0" height="520.0" rx="12" fill="#203044"/>
+<g transform="translate(42.0 88.0)" fill="#0C2432">
+<rect width="260.0" height="500.0" rx="13.0" fill="#6FE4C4"/>
+<text x="17" y="34" font-size="16" font-weight="600">01</text>
+<text x="130.0" y="267.3333333333333" text-anchor="middle" font-size="52" font-weight="700">520</text>
+<text x="130.0" y="478.0" font-size="16" text-anchor="middle">min 520 · weight 1</text>
+</g>
+<g transform="translate(310.0 88.0)" fill="#0C2432">
+<rect width="442.5" height="500.0" rx="13.0" fill="#FFA382"/>
+<text x="17" y="34" font-size="16" font-weight="600">02</text>
+<text x="221.25" y="267.3333333333333" text-anchor="middle" font-size="52" font-weight="700">885</text>
+<text x="221.25" y="478.0" font-size="16" text-anchor="middle">min 660 · weight 2</text>
+</g>
+<g transform="translate(760.5 88.0)" fill="#0C2432">
+<rect width="221.5" height="500.0" rx="13.0" fill="#86B9FF"/>
+<text x="17" y="34" font-size="16" font-weight="600">03</text>
+<text x="110.75" y="265.3333333333333" text-anchor="middle" font-size="46" font-weight="700">443</text>
+<text x="110.75" y="478.0" font-size="16" text-anchor="middle">min 390 · weight 1</text>
+</g>
+<text x="34" y="636" font-size="19" fill="#C5CFE0">3 columns · 16 pt gap · 20 pt inset</text>
+<text x="990" y="636" text-anchor="end" font-size="19" fill="#C5CFE0">mesa-plan --svg</text>
+</g>
+</svg>

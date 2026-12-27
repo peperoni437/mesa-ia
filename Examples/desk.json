@@ -1,0 +1,11 @@
+{
+  "area": {"x": -1920, "y": 24, "width": 1920, "height": 1040},
+  "axis": "columns",
+  "gap": 16,
+  "inset": 20,
+  "tiles": [
+    {"weight": 1, "minimum": 520},
+    {"weight": 2, "minimum": 660},
+    {"weight": 1, "minimum": 390}
+  ]
+}

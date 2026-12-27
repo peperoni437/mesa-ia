@@ -1,0 +1,15 @@
+name: Check Mesa IA
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: bash Scripts/test.sh
+      - run: bash Scripts/build.sh
