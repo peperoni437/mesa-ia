@@ -1,0 +1,2060 @@
+<!doctype html>
+<!--
+  Mesa IA layout planner, a browser implementation of the MesaLayout engine.
+  MIT License, Copyright (c) 2026 peperoni437
+
+  English lives in the markup. Spanish sits beside it in data-es (text),
+  data-es-label (aria-label) and data-es-href (href). app.js swaps them.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; img-src data:; script-src 'sha256-oPFXLLr52TakPlyNDCodNva+G/1hSihNtMdspLiDlS0=' 'sha256-uLbSqjowMkFI+Mf4mYQ+TK8zQoDg+LudDiRdSGnEYJ4='; style-src 'sha256-dIpEDIiOlYBAyyctswj875T0tun4RiBQvUCsxi1CNbk='">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Try a Mac screen size, see where each window lands and share the layout as a small JSON recipe.">
+  <title data-es="Planificador de Mesa IA">Mesa IA layout planner</title>
+  <link rel="icon" href="data:,">
+  <style>
+/* Mesa IA layout planner. MIT License, Copyright (c) 2026 peperoni437 */
+
+:root {
+  color-scheme: light;
+
+  --ink: #16181d;
+  --ink-soft: #43464e;
+  --outline: #3c3f47;
+  --rule: #96989f;
+  --platinum: #dddde0;
+  --platinum-light: #ececee;
+  --platinum-dark: #b4b5bb;
+  --paper: #fff;
+  --desk: #b9c3d0;
+  --desk-dot: #aeb9c8;
+  --screen: #919dad;
+  --shade: #667180;
+
+  /* Blue is selection and focus. Vermilion is a window at its minimum, or an error. */
+  --blue: #1f3f99;
+  --vermilion: #a92e17;
+  --hatch: #e2a797;
+
+  --sans: "Lucida Grande", "Lucida Sans Unicode", system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --text: 0.8125rem;
+  --small: 0.75rem;
+  --control: 28px;
+  --control-text: 0.8125rem;
+
+  --page: 16px;
+  --stage-height: clamp(300px, 100svh - 184px, 700px);
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--platinum);
+  color: var(--ink);
+  font: var(--text)/1.45 var(--sans);
+}
+
+h1, h2, h3, p, pre { margin: 0; }
+h1 { font-size: 1.2rem; line-height: 1.3; }
+h2, h3 { font-size: var(--text); line-height: 1.4; }
+a { color: var(--blue); text-underline-offset: 2px; }
+
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page */
+
+.masthead, main, .colophon {
+  padding-inline: max(var(--page), (100% - 1500px) / 2);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding-block: 7px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--platinum-light);
+}
+
+.intro { min-width: 0; }
+.intro p { color: var(--ink-soft); }
+.languages { flex: none; }
+
+.noscript {
+  margin: 12px var(--page) 0;
+  padding: 10px 12px;
+  border: 2px solid var(--vermilion);
+  background: var(--paper);
+}
+
+main { padding-top: 12px; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 14px;
+}
+
+.caption { display: grid; gap: 2px; padding-top: 8px; }
+.caption p { max-width: 90ch; }
+.caption .hint { color: var(--ink-soft); font-size: var(--small); }
+
+/* Buttons and fields */
+
+button, ::file-selector-button {
+  min-height: var(--control);
+  padding: 3px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--platinum-light);
+  box-shadow: inset 1px 1px 0 var(--paper), inset -1px -1px 0 var(--platinum-dark);
+  color: var(--ink);
+  font: var(--text)/1.3 var(--sans);
+}
+
+button.primary, button[aria-pressed="true"] {
+  background: var(--blue);
+  box-shadow: none;
+  color: var(--paper);
+}
+
+button:active:enabled, ::file-selector-button:active {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--paper);
+}
+
+button:disabled {
+  border-color: var(--rule);
+  background: var(--platinum);
+  box-shadow: none;
+  color: #5c5f67;
+}
+
+.languages, .samples [role="group"] { display: inline-flex; }
+
+:is(.languages, .samples [role="group"]) button {
+  position: relative;
+  border-radius: 0;
+}
+:is(.languages, .samples [role="group"]) button:first-child { border-radius: 3px 0 0 3px; }
+:is(.languages, .samples [role="group"]) button:last-child { margin-left: -1px; border-radius: 0 3px 3px 0; }
+:is(.languages, .samples [role="group"]) button:focus-visible { z-index: 1; }
+
+:where(input[type="number"], select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  margin: 0;
+  padding: 2px 7px;
+  border: 1px solid var(--outline);
+  border-radius: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font: var(--control-text)/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+select { padding-inline: 4px; }
+
+textarea {
+  height: auto;
+  min-height: 8em;
+  padding-block: 6px;
+  font-family: var(--mono);
+  resize: vertical;
+}
+
+input[type="file"] { width: 100%; min-width: 0; font: var(--text)/1.4 var(--sans); }
+::file-selector-button { margin: 0 10px 0 0; }
+
+:is(input, select, textarea)[aria-invalid="true"] {
+  padding-inline: 6px;
+  border: 2px solid var(--vermilion);
+}
+
+.field { display: grid; align-content: end; gap: 2px; min-width: 0; }
+.field > span { color: var(--ink-soft); font-size: var(--small); line-height: 1.3; }
+
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+.fields-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.status { overflow-wrap: anywhere; }
+.status[data-kind="error"] { color: var(--vermilion); font-weight: 600; }
+
+/* Inspector */
+
+.inspector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--ink);
+  background: var(--platinum-light);
+  box-shadow: inset 1px 1px 0 var(--paper), 2px 2px 0 var(--rule);
+}
+
+.samples { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+
+fieldset { min-width: 0; margin: 0; padding: 4px 0 0; border: 0; border-top: 1px solid var(--rule); }
+legend { padding: 0 8px 0 0; font-weight: 600; }
+
+.axis { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
+
+.axis label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control);
+  border: 1px solid var(--ink);
+  border-radius: 3px 0 0 3px;
+  box-shadow: inset 1px 1px 0 var(--paper), inset -1px -1px 0 var(--platinum-dark);
+}
+.axis label + label { margin-left: -1px; border-radius: 0 3px 3px 0; }
+.axis label:has(:checked) { background: var(--blue); box-shadow: none; color: var(--paper); }
+.axis label:has(:focus-visible) { z-index: 1; outline: 2px solid var(--blue); outline-offset: 2px; }
+.axis svg { flex: none; fill: none; stroke: currentColor; }
+
+/* The real radio covers its label, invisible but still there for touch and assistive tools. */
+.axis input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+
+.window-list { display: grid; gap: 8px; }
+.window-fields { padding-top: 6px; }
+
+/* A floated legend leaves the fieldset border and behaves like any other box. */
+.window-fields legend { float: left; width: 78px; padding-top: 2px; overflow-wrap: anywhere; }
+.window-fields .fields { margin-left: 84px; }
+
+.window-fields[data-held] {
+  margin-left: -9px;
+  padding-left: 6px;
+  border-left: 3px solid var(--vermilion);
+}
+.window-fields[data-held] legend { color: var(--vermilion); }
+
+/* Stage */
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  height: var(--stage-height);
+  padding: 36px 40px;
+  overflow: hidden;
+  overflow: clip;
+  border: 1px solid var(--ink);
+  background: repeating-conic-gradient(var(--desk-dot) 0 25%, var(--desk) 0 50%) 0 0 / 4px 4px;
+}
+
+.sheet {
+  container: sheet / size;
+  position: relative;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The frame is drawn outside the box so that percentages inside stay to scale. */
+.display {
+  position: absolute;
+  inset: 0;
+  outline: 1px solid var(--ink);
+  background: var(--screen);
+  box-shadow: 3px 3px 0 1px var(--shade);
+}
+
+.origin {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 7px;
+  padding-inline: 2px;
+  background: var(--desk);
+  white-space: nowrap;
+}
+
+/* Under a very narrow screen the label would run into the corner handle. */
+@container sheet (width < 120px) {
+  .origin { right: 100%; left: auto; }
+}
+
+/* Dimension lines, shared by the screen and the windows. Borders survive forced colors. */
+
+.dimension, .measure {
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+}
+.dimension { --tick: 1px; display: flex; }
+.measure { --tick: 2px; display: none; inset: 0; }
+
+.dimension-width { bottom: 100%; left: 0; width: 100%; height: 16px; margin-bottom: 8px; }
+.dimension-height { top: 0; right: 100%; width: 16px; height: 100%; margin-right: 8px; }
+
+:is(.dimension, .measure)::before, :is(.dimension, .measure)::after {
+  content: "";
+  position: absolute;
+  border: 0 solid currentColor;
+}
+
+:is(.dimension-width, .sheet[data-axis="columns"] .measure)::before {
+  inset: calc(50% - 6px) 0 auto;
+  height: 12px;
+  border-inline-width: var(--tick);
+}
+:is(.dimension-width, .sheet[data-axis="columns"] .measure)::after {
+  inset: calc(50% - 0.5px) 0 auto;
+  border-top-width: 1px;
+}
+:is(.dimension-height, .sheet[data-axis="rows"] .measure)::before {
+  inset: 0 auto 0 calc(50% - 6px);
+  width: 12px;
+  border-block-width: var(--tick);
+}
+:is(.dimension-height, .sheet[data-axis="rows"] .measure)::after {
+  inset: 0 auto 0 calc(50% - 0.5px);
+  border-left-width: 1px;
+}
+
+.dimension span, .span { position: relative; z-index: 1; flex: none; white-space: nowrap; }
+.dimension span { padding-inline: 5px; background: var(--desk); }
+.dimension-height span { writing-mode: vertical-rl; transform: rotate(180deg); }
+
+/* Windows */
+
+.window {
+  container: window / size;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.titlebar {
+  display: none;
+  flex: none;
+  justify-content: center;
+  height: 20px;
+  padding: 3px 2px;
+  border-bottom: 1px solid var(--ink);
+  background: repeating-linear-gradient(#8f9198 0 1px, transparent 1px 3px) content-box, var(--platinum-light);
+  box-shadow: inset 1px 1px 0 var(--paper), inset -1px -1px 0 var(--platinum-dark);
+}
+
+.title {
+  display: none;
+  padding-inline: 4px;
+  overflow: hidden;
+  background: var(--platinum-light);
+  font-size: 11px;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 22cqw lets six digits fit whatever the width of the window. */
+.pane {
+  --num: min(22cqw, 62cqh, 20px);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.span { padding: 2px 0.25em; background: var(--paper); font-size: var(--num); font-weight: 600; line-height: 1; }
+
+.size, .note {
+  position: absolute;
+  inset-inline: 0;
+  display: none;
+  width: fit-content;
+  margin-inline: auto;
+  padding-inline: 5px;
+  background: var(--paper);
+  white-space: nowrap;
+}
+
+/* Hung from the number, so the measures of neighbouring windows line up.
+   The patches overlap by 1px to hide the line that runs behind them in rows. */
+.size { top: calc(50% + var(--num) / 2 + 1px); padding-top: 3px; }
+.note { top: calc(50% + var(--num) / 2 + 19px); font-weight: 600; }
+
+.reserve {
+  position: absolute;
+  display: none;
+  background: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 6px);
+  border: 0 dashed var(--vermilion);
+}
+.sheet[data-axis="columns"] .reserve { inset: 0 0 0 var(--share, 100%); border-left-width: 1px; }
+.sheet[data-axis="rows"] .reserve { inset: var(--share, 100%) 0 0; border-top-width: 1px; }
+
+.window[data-held] .reserve { display: block; }
+.window[data-held] :is(.measure, .note) { color: var(--vermilion); }
+
+/* What fits. Each query adds one thing, from the smallest window up. */
+
+@container window (17px <= width < 56px) and (height >= 92px) {
+  .pane { --num: min(60cqw, 12cqh, 16px); }
+  .measure { display: flex; }
+  .span { padding: 0.25em 0; writing-mode: vertical-rl; transform: rotate(180deg); }
+}
+
+@container window (width >= 56px) and (height >= 16px) {
+  .measure { display: flex; }
+}
+
+@container window (height >= 44px) {
+  .titlebar { display: flex; }
+}
+
+@container window (width >= 56px) and (height >= 44px) {
+  .pane { --num: min(22cqw, 34cqh, 36px); }
+}
+
+@container window (width >= 69px) {
+  .sheet[data-axis="columns"] .title { display: block; }
+}
+
+@container window (width >= 88px) {
+  .title { display: block; }
+}
+
+@container window (width >= 126px) and (height >= 110px) {
+  .size { display: block; }
+}
+
+@container window (width >= 140px) and (height >= 148px) {
+  .window[data-held] .note { display: block; }
+}
+
+/* Wide, short rows have no height to break the line, so the text sits on both sides of it. */
+@container window (width >= 278px) and (height < 148px) {
+  .sheet[data-axis="rows"] .pane { --num: min(10.5cqw, 34cqh, 36px); }
+  .sheet[data-axis="rows"] .span { transform: translateX(calc(50% + 8px)); }
+  .sheet[data-axis="rows"] :is(.size, .note) { inset-inline: auto calc(50% + 8px); }
+  .sheet[data-axis="rows"] .size { top: calc(50% - 8px); padding-top: 0; }
+}
+
+@container window (width >= 278px) and (height < 44px) {
+  .sheet[data-axis="rows"] .pane { --num: min(10.5cqw, 62cqh, 20px); }
+}
+
+@container window (width >= 278px) and (18px <= height < 148px) {
+  .sheet[data-axis="rows"] .size { display: block; }
+}
+
+@container window (width >= 278px) and (60px <= height < 148px) {
+  .sheet[data-axis="rows"] .window[data-held] .size { top: calc(50% - 16px); }
+  .sheet[data-axis="rows"] .window[data-held] .note { top: 50%; display: block; }
+}
+
+/* Grips. The box is the hit area and the pseudo-elements draw a grow box in its corner. */
+
+.grip, .display-grip {
+  position: absolute;
+  display: grid;
+  grid-template: 100% / 100%;
+  touch-action: none;
+}
+
+:is(.grip, .display-grip)::before, :is(.grip, .display-grip)::after {
+  content: "";
+  grid-area: 1 / 1;
+  border: 1px solid var(--ink);
+}
+:is(.grip, .display-grip)::before { width: 15px; height: 15px; background: var(--platinum-light); }
+:is(.grip, .display-grip)::after { width: 8px; height: 8px; margin: 7px; background: var(--paper); }
+
+/* The limits keep a grip from covering the one in the next window. */
+.grip {
+  --hit: 28px;
+  right: -1px;
+  bottom: -1px;
+  place-items: end;
+  width: var(--hit);
+  max-width: calc(100% + 2px);
+  height: var(--hit);
+  max-height: calc(100% + 2px);
+  cursor: ew-resize;
+}
+.grip[data-edge="start"] { right: auto; left: -1px; place-items: end start; }
+
+.sheet[data-axis="rows"] .grip { width: 44px; cursor: ns-resize; }
+.sheet[data-axis="rows"] .grip[data-edge="start"] {
+  inset: -1px -1px auto auto;
+  place-items: start end;
+}
+.sheet[data-axis="rows"] .window:has(.grip[data-edge="start"]:not([hidden])) .titlebar { padding-right: 18px; }
+
+@container window (width < 18px) or (height < 14px) {
+  .grip::before, .grip::after { display: none; }
+}
+
+.display-grip {
+  --hit: 32px;
+  --inside: 10px;
+  right: calc(var(--inside) - var(--hit));
+  bottom: calc(var(--inside) - var(--hit));
+  z-index: 2;
+  place-items: start;
+  width: var(--hit);
+  height: var(--hit);
+  padding: calc(var(--inside) - 5px) 0 0 calc(var(--inside) - 5px);
+  cursor: nwse-resize;
+}
+.display-grip::before { width: 17px; height: 17px; box-shadow: 1px 1px 0 var(--ink); }
+.display-grip::after { width: 10px; height: 10px; margin: 0; }
+
+/* Alert */
+
+.problem {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: min(360px, 100% - 24px);
+  height: fit-content;
+  max-height: calc(100% - 16px);
+  margin: auto;
+  padding: 16px 18px;
+  overflow: auto;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--vermilion), 3px 3px 0 var(--shade);
+  overflow-wrap: anywhere;
+}
+.problem button { display: block; margin: 12px 0 0 auto; }
+
+/* Details */
+
+.details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 0 12px 12px;
+  border: 1px solid var(--ink);
+  background: var(--platinum-light);
+}
+.panel h2 {
+  margin-inline: -12px;
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--platinum);
+  box-shadow: inset 0 1px 0 var(--paper);
+}
+.panel h3 { margin-top: 6px; }
+.panel p { max-width: 75ch; }
+.panel form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.table-scroll, .code { overflow: auto; border: 1px solid var(--outline); background: var(--paper); }
+
+.code {
+  max-height: 22rem;
+  padding: 8px 10px;
+  font: var(--small)/1.55 var(--mono);
+  tab-size: 2;
+  white-space: pre;
+}
+
+table { width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
+caption { padding: 6px 10px; color: var(--ink-soft); font-size: var(--small); text-align: left; }
+th, td { padding: 4px 10px; border-top: 1px solid var(--platinum); text-align: right; white-space: nowrap; }
+th { font-weight: 600; }
+thead th { border-bottom: 1px solid var(--outline); font-size: var(--small); }
+tr > :is(:first-child, :last-child) { text-align: left; }
+tr[data-held] > :first-child { padding-left: 7px; border-left: 3px solid var(--vermilion); }
+tr[data-held] > :last-child { color: var(--vermilion); font-weight: 600; }
+td[colspan] { white-space: normal; }
+
+.colophon {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding-block: 16px 20px;
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+.colophon a { display: inline-block; margin-right: 14px; }
+
+/* Wide and narrow */
+
+@media (width >= 900px) {
+  .details { grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); }
+  .panel[aria-labelledby="share-title"] { grid-area: 1 / 2 / span 2; }
+}
+
+@media (width >= 820px) and (height >= 560px) {
+  .bench { position: sticky; top: 10px; }
+}
+
+@media (width < 820px) {
+  :root { --page: 12px; --stage-height: clamp(210px, 36svh, 340px); }
+
+  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .intro { display: contents; }
+  .intro p { grid-area: 2 / 1 / auto / -1; }
+
+  main { padding-top: 0; }
+
+  /* With no box around it, the stage can stay in view until the workspace ends.
+     The workspace is a block because a sticky grid item never leaves its own cell. */
+  .workspace { display: block; }
+  .bench { display: contents; }
+  .stage { margin-inline: calc(-1 * var(--page)); padding: 32px 34px; border-width: 0 0 1px; }
+  .caption { padding-block: 8px 12px; }
+}
+
+@media (width < 820px) and (height >= 560px) {
+  /* Room for the stage and for the label above a focused field. */
+  html { scroll-padding-top: calc(var(--stage-height) + 36px); }
+  .stage { position: sticky; top: 0; z-index: 5; }
+}
+
+@media (width < 360px) {
+  .window-fields legend { float: none; width: auto; }
+  .window-fields .fields { margin-left: 0; }
+}
+
+/* 16px text in fields also keeps iOS from zooming in. */
+@media (pointer: coarse) {
+  :root { --control: 44px; --control-text: 1rem; --text: 0.875rem; --small: 0.8125rem; }
+  :where(input[type="number"], select, textarea) { font-size: max(16px, 1rem); }
+  .grip { --hit: 36px; }
+  .display-grip { --hit: 44px; --inside: 14px; }
+  .colophon a { padding-block: 12px; }
+}
+
+@media (forced-colors: active) {
+  button[aria-pressed="true"], .axis label:has(:checked) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    /* Opting out above also keeps the blue focus outline, which sits on the page background. */
+    outline-color: CanvasText;
+  }
+}
+
+@media print {
+  .inspector, .languages, .hint, .grip, .display-grip, .actions, .panel[aria-labelledby="open-title"] { display: none; }
+  .bench, .stage { position: relative; top: auto; }
+  .stage, .window, .reserve { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="intro">
+      <h1 data-es="Planificador de Mesa IA">Mesa IA layout planner</h1>
+      <p data-es="Prueba un tamaño de pantalla, mira dónde queda cada ventana y comparte las medidas. Funciona en el navegador y no toca ventanas reales.">Try a screen size, see where each window lands and share the numbers. It runs in your browser and never touches real windows.</p>
+    </div>
+    <div class="languages" role="group" aria-label="Language" data-es-label="Idioma">
+      <button type="button" lang="en" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" lang="es" data-lang="es" aria-pressed="false">Español</button>
+    </div>
+  </header>
+
+  <noscript><p class="noscript">This planner needs JavaScript. Este planificador necesita JavaScript.</p></noscript>
+
+  <main>
+    <div class="workspace">
+      <section id="bench" class="bench" data-state="ok" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="visually-hidden" data-es="Vista previa">Preview</h2>
+        <!-- The stage has a size of its own. app.js fits the sheet inside its padding. -->
+        <div id="stage" class="stage" role="group" tabindex="-1" aria-labelledby="preview-title">
+          <!-- Grips are pointer shortcuts for number fields that keyboards already reach. -->
+          <div id="sheet" class="sheet" role="img" data-axis="columns">
+            <div class="dimension dimension-width"><span id="width-label"></span></div>
+            <div class="dimension dimension-height"><span id="height-label"></span></div>
+            <div id="display" class="display"></div>
+            <span id="origin-label" class="origin"></span>
+            <span id="display-grip" class="display-grip"></span>
+          </div>
+          <div id="problem" class="problem" hidden>
+            <p id="problem-text"></p>
+            <button id="fix" type="button" hidden></button>
+          </div>
+        </div>
+        <div class="caption">
+          <p id="explain"></p>
+          <p class="hint" data-es="Arrastra la esquina de la pantalla para cambiar su tamaño o la de una ventana para fijar su mínimo.">Drag the screen corner to resize it, or a window corner to set its minimum.</p>
+        </div>
+      </section>
+
+      <section class="inspector" aria-labelledby="controls-title">
+        <h2 id="controls-title" class="visually-hidden" data-es="Controles">Controls</h2>
+
+        <div class="samples">
+          <div role="group" aria-label="Samples" data-es-label="Ejemplos">
+            <button type="button" data-sample="desk" aria-pressed="true" data-es="Escritorio">Desk</button>
+            <button type="button" data-sample="portrait" aria-pressed="false" data-es="Vertical">Portrait</button>
+          </div>
+          <button id="reset" type="button" data-es="Descartar cambios">Reset changes</button>
+        </div>
+
+        <fieldset>
+          <legend data-es="Pantalla en puntos">Screen in points</legend>
+          <div class="fields">
+            <label class="field"><span data-es="Ancho">Width</span>
+              <input type="number" data-path="area.width" min="1" max="1000000" step="1" autocomplete="off"></label>
+            <label class="field"><span data-es="Alto">Height</span>
+              <input type="number" data-path="area.height" min="1" max="1000000" step="1" autocomplete="off"></label>
+            <label class="field"><span data-es="Izquierda (x)">Left (x)</span>
+              <input type="number" data-path="area.x" min="-1000000" max="1000000" step="1" autocomplete="off"></label>
+            <label class="field"><span data-es="Arriba (y)">Top (y)</span>
+              <input type="number" data-path="area.y" min="-1000000" max="1000000" step="1" autocomplete="off"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend data-es="Disposición">Arrangement</legend>
+          <div class="axis">
+            <label><input type="radio" name="axis" value="columns" autocomplete="off" checked>
+              <svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M.5.5h5v13h-5zM7.5.5h3v13h-3zM12.5.5h5v13h-5z"/></svg>
+              <span data-es="Columnas">Columns</span></label>
+            <label><input type="radio" name="axis" value="rows" autocomplete="off">
+              <svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M.5.5h17v3H.5zM.5 5.5h17v3H.5zM.5 10.5h17v3H.5z"/></svg>
+              <span data-es="Filas">Rows</span></label>
+          </div>
+          <div class="fields fields-3">
+            <label class="field"><span data-es="Ventanas">Windows</span>
+              <select id="count" autocomplete="off">
+                <option>1</option><option>2</option><option>3</option><option>4</option>
+                <option>5</option><option>6</option><option>7</option><option>8</option>
+              </select></label>
+            <label class="field"><span data-es="Separación">Gap</span>
+              <input type="number" data-path="gap" min="0" max="4096" step="1" autocomplete="off"></label>
+            <label class="field"><span data-es="Margen">Margin</span>
+              <input type="number" data-path="inset" min="0" max="4096" step="1" autocomplete="off"></label>
+          </div>
+        </fieldset>
+
+        <!-- One .window-fields fieldset per window, cloned from the template below. -->
+        <div id="window-list" class="window-list"></div>
+      </section>
+    </div>
+
+    <div class="details">
+      <section class="panel" aria-labelledby="frames-title">
+        <h2 id="frames-title" data-es="Medidas">Frames</h2>
+        <div class="table-scroll" role="region" tabindex="0" aria-labelledby="frames-title">
+          <table>
+            <caption data-es="Posición y tamaño de cada ventana, en puntos">Position and size of each window, in points</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-es="Ventana">Window</th>
+                <th scope="col">x</th>
+                <th scope="col">y</th>
+                <th scope="col" data-es="Ancho">Width</th>
+                <th scope="col" data-es="Alto">Height</th>
+                <th scope="col" data-es="Criterio">Set by</th>
+              </tr>
+            </thead>
+            <tbody id="frames"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="share-title">
+        <h2 id="share-title" data-es="Comparte la disposición">Share the recipe</h2>
+        <pre id="recipe" class="code" role="region" tabindex="0" aria-label="Recipe in JSON" data-es-label="Disposición en JSON"></pre>
+        <div class="actions">
+          <button id="download" type="button" class="primary" data-es="Descargar JSON">Download JSON</button>
+          <button id="copy" type="button" data-es="Copiar">Copy</button>
+          <span id="share-status" class="status" role="status"></span>
+        </div>
+        <p data-es="El JSON contiene la geometría y la orientación. La posición y el tamaño de una pantalla pueden revelar cómo tienes colocados los monitores. Pon x e y a 0 si prefieres no compartirlo. Los tamaños no cambian.">The recipe contains geometry and orientation. A screen's position and size can reveal how your monitors are arranged. Set x and y to 0 if you would rather not share that. The sizes stay the same.</p>
+        <h3 data-es="Compruébala con el motor nativo">Check it with the native engine</h3>
+        <p data-es="La versión web calcula las medidas con JavaScript. Si tienes Swift 6, puedes comprobarlas con el mismo archivo en el programa original. Guarda mesa-layout.json en la carpeta mesa-ia antes del último paso.">This planner is a JavaScript implementation. With Swift 6 installed you can give the same recipe to the original program. Place mesa-layout.json inside mesa-ia before the last step.</p>
+        <pre class="code" role="region" tabindex="0" aria-label="Terminal commands" data-es-label="Órdenes de terminal">git clone https://github.com/peperoni437/mesa-ia.git
+cd mesa-ia
+swift run mesa-plan mesa-layout.json</pre>
+      </section>
+
+      <section class="panel" aria-labelledby="open-title">
+        <h2 id="open-title" data-es="Abre una disposición">Open a recipe</h2>
+        <p data-es="Usa el JSON de Exportar disposición en la app para Mac o el que te haya pasado alguien. Se lee aquí mismo y no se envía a ningún sitio.">Use the JSON from Export layout in the Mac app or one that someone sent you. It is read right here and sent nowhere.</p>
+        <p data-es="Usa números enteros y un único valor por campo. Solo se conservan las medidas, la orientación y los ajustes de las ventanas.">Use whole numbers and a single value per field. Only geometry, orientation and window settings are kept.</p>
+        <form id="open-form">
+          <label class="field"><span data-es="Pega el JSON">Paste JSON</span>
+            <textarea id="open-text" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="open-status"></textarea></label>
+          <div class="actions">
+            <button type="submit" data-es="Abrir JSON pegado">Open pasted JSON</button>
+          </div>
+          <label class="field"><span data-es="O elige un archivo UTF-8 de hasta 64 KiB">Or choose a UTF-8 file of up to 64 KiB</span>
+            <input id="open-file" type="file" accept=".json,application/json" aria-describedby="open-status"></label>
+          <p id="open-status" class="status" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="colophon">
+    <p>
+      <a rel="noreferrer" href="https://github.com/peperoni437/mesa-ia" data-es="Código de Mesa IA">Mesa IA source</a>
+      <a rel="noreferrer" href="https://github.com/peperoni437/mesa-ia/blob/main/README.md" data-es-href="https://github.com/peperoni437/mesa-ia/blob/main/README.es.md" data-es="Guía de la app para Mac">Mac app guide</a>
+      <a rel="noreferrer" href="https://github.com/peperoni437/mesa-ia/blob/main/docs/layout.md" data-es="Formato JSON (en inglés)">JSON format</a>
+    </p>
+    <p data-es="Licencia MIT, peperoni437. Desarrollado con ayuda de Claude Code, Codex y Gemini.">MIT License, peperoni437. Developed with assistance from Claude Code, Codex and Gemini.</p>
+  </footer>
+
+  <!-- Debounced summary of the plan for screen readers. -->
+  <p id="announcer" class="visually-hidden" role="status"></p>
+
+  <template id="window-preview">
+    <div class="window">
+      <div class="titlebar"><span class="title"></span></div>
+      <div class="pane">
+        <!-- Hatched part of the window that exists only because of its minimum. -->
+        <span class="reserve"></span>
+        <span class="measure"><b class="span"></b></span>
+        <span class="size"></span>
+        <span class="note" data-es="En su mínimo">At its minimum</span>
+      </div>
+      <span class="grip"></span>
+    </div>
+  </template>
+
+  <template id="window-fields">
+    <fieldset class="window-fields">
+      <legend></legend>
+      <div class="fields">
+        <label class="field"><span data-es="Tamaño relativo">Relative size</span>
+          <input type="number" data-field="weight" min="1" max="100" step="1" autocomplete="off"></label>
+        <label class="field"><span class="minimum-label"></span>
+          <input type="number" data-field="minimum" min="0" max="1000000" step="1" autocomplete="off"></label>
+      </div>
+    </fieldset>
+  </template>
+
+  <script id="layout-engine">
+// MIT License. Copyright (c) 2026 peperoni437
+// JavaScript port of Sources/MesaLayout/Layout.swift
+
+const POINT_LIMIT = 1000000;
+const SPACING_LIMIT = 4096;
+const TILE_LIMIT = 8;
+const WEIGHT_LIMIT = 100;
+
+// The native command reads at most 64 KiB, too little for this many tiles.
+// Stopping here keeps a huge array from stalling the page.
+const TILE_READ_LIMIT = 4096;
+
+class LayoutError extends Error {
+  constructor(code, message, details = {}) {
+    super(message);
+    this.name = 'LayoutError';
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function inputError(path, expected) {
+  const wanted = {
+    object: 'an object',
+    array: 'an array',
+    integer: 'an integer',
+    axis: '"columns" or "rows"',
+  }[expected];
+  return new LayoutError('invalidInput', `${path || 'The layout'} must be ${wanted}.`, { path, expected });
+}
+
+function rangeError(code, path, min, max, message = `${path} must be from ${min} to ${max}.`) {
+  return new LayoutError(code, message, { path, min, max });
+}
+
+function tileCountError() {
+  return rangeError('invalidTiles', 'tiles', 1, TILE_LIMIT, `Use 1 to ${TILE_LIMIT} tiles.`);
+}
+
+function ownValue(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined;
+}
+
+function readObject(value, path) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw inputError(path, 'object');
+  }
+  return value;
+}
+
+function readInteger(object, key, parentPath = '') {
+  const value = ownValue(object, key);
+  if (!Number.isInteger(value)) {
+    throw inputError(parentPath ? `${parentPath}.${key}` : key, 'integer');
+  }
+  return value === 0 ? 0 : value; // Turns -0 into 0.
+}
+
+function readAxis(value) {
+  if (value !== 'columns' && value !== 'rows') throw inputError('axis', 'axis');
+  return value;
+}
+
+function readTiles(value) {
+  if (!Array.isArray(value)) throw inputError('tiles', 'array');
+  const tiles = [];
+  for (let index = 0; index < value.length; index += 1) {
+    if (index === TILE_READ_LIMIT) throw tileCountError();
+    // A hole reads as undefined, so a sparse array fails at its first gap.
+    const path = `tiles.${index}`;
+    const tile = readObject(ownValue(value, index), path);
+    tiles.push({
+      weight: readInteger(tile, 'weight', path),
+      minimum: readInteger(tile, 'minimum', path),
+    });
+  }
+  return tiles;
+}
+
+/** Check types and copy the known fields. Ranges are left to plan(). */
+function readLayout(value) {
+  const root = readObject(value, '');
+  const area = readObject(ownValue(root, 'area'), 'area');
+  return {
+    area: {
+      x: readInteger(area, 'x', 'area'),
+      y: readInteger(area, 'y', 'area'),
+      width: readInteger(area, 'width', 'area'),
+      height: readInteger(area, 'height', 'area'),
+    },
+    axis: readAxis(ownValue(root, 'axis')),
+    gap: readInteger(root, 'gap'),
+    inset: readInteger(root, 'inset'),
+    tiles: readTiles(ownValue(root, 'tiles')),
+  };
+}
+
+function checkRange(code, path, value, min, max) {
+  if (value < min || value > max) throw rangeError(code, path, min, max);
+}
+
+function checkArea({ x, y, width, height }) {
+  checkRange('invalidFrame', 'area.x', x, -POINT_LIMIT, POINT_LIMIT);
+  checkRange('invalidFrame', 'area.y', y, -POINT_LIMIT, POINT_LIMIT);
+  checkRange('invalidFrame', 'area.width', width, 1, POINT_LIMIT);
+  checkRange('invalidFrame', 'area.height', height, 1, POINT_LIMIT);
+  // The far edges have to stay within the limit too.
+  checkRange('invalidFrame', 'area.x', x, -POINT_LIMIT, POINT_LIMIT - width);
+  checkRange('invalidFrame', 'area.y', y, -POINT_LIMIT, POINT_LIMIT - height);
+}
+
+function checkTiles(tiles) {
+  if (tiles.length < 1 || tiles.length > TILE_LIMIT) throw tileCountError();
+  tiles.forEach(({ weight, minimum }, index) => {
+    checkRange('invalidTiles', `tiles.${index}.weight`, weight, 1, WEIGHT_LIMIT);
+    checkRange('invalidTiles', `tiles.${index}.minimum`, minimum, 0, POINT_LIMIT);
+  });
+}
+
+function checkSpacing(gap, inset, cross) {
+  checkRange('invalidSpacing', 'gap', gap, 0, SPACING_LIMIT);
+  checkRange('invalidSpacing', 'inset', inset, 0, SPACING_LIMIT);
+  if (cross <= 2 * inset) {
+    throw rangeError('invalidSpacing', 'inset', 0, Math.floor((cross - 1) / 2));
+  }
+}
+
+// Every tile spans at least one point, even with a minimum of 0.
+function smallestSpan(tile) {
+  return Math.max(tile.minimum, 1);
+}
+
+// Products here stay below 1e9, far under 2^53, so integer arithmetic is exact.
+function splitLengths(tiles, usable) {
+  const result = tiles.map(() => 0);
+  let pending = tiles.map((_, index) => index);
+  let free = usable;
+
+  while (pending.length > 0) {
+    const total = pending.reduce((sum, index) => sum + tiles[index].weight, 0);
+
+    // Freeze one tile at a time, because each one changes the remaining shares.
+    const fixed = pending.find(
+      (index) => smallestSpan(tiles[index]) * total > free * tiles[index].weight,
+    );
+    if (fixed !== undefined) {
+      result[fixed] = smallestSpan(tiles[fixed]);
+      free -= result[fixed];
+      pending = pending.filter((index) => index !== fixed);
+      continue;
+    }
+
+    // Largest remainders win spare points. Source order breaks ties.
+    const remainder = (index) => (free * tiles[index].weight) % total;
+    let spare = free;
+    for (const index of pending) {
+      result[index] = Math.floor((free * tiles[index].weight) / total);
+      spare -= result[index];
+    }
+    const ranked = [...pending].sort((a, b) => remainder(b) - remainder(a) || a - b);
+    for (const index of ranked.slice(0, spare)) result[index] += 1;
+    break;
+  }
+  return result;
+}
+
+/** Return one frame per tile, or throw a LayoutError when no full plan exists. */
+function plan(layout) {
+  const { area, axis, gap, inset, tiles } = readLayout(layout);
+  const columns = axis === 'columns';
+  const available = columns ? area.width : area.height;
+  const cross = columns ? area.height : area.width;
+
+  checkArea(area);
+  checkTiles(tiles);
+  checkSpacing(gap, inset, cross);
+
+  const reserved = 2 * inset + (tiles.length - 1) * gap;
+  const required = tiles.reduce((sum, tile) => sum + smallestSpan(tile), reserved);
+  if (required > available) {
+    const missing = required - available;
+    throw new LayoutError(
+      'insufficientSpace',
+      `The layout needs at least ${required} points. The area offers ${available}, so ${missing} more must be found.`,
+      { path: columns ? 'area.width' : 'area.height', required, available, missing },
+    );
+  }
+
+  let offset = inset;
+  return splitLengths(tiles, available - reserved).map((span) => {
+    const start = offset;
+    offset += span + gap;
+    return columns
+      ? { x: area.x + start, y: area.y + inset, width: span, height: cross - 2 * inset }
+      : { x: area.x + inset, y: area.y + start, width: cross - 2 * inset, height: span };
+  });
+}
+</script>
+  <script id="layout-app">
+// MIT License. Copyright (c) 2026 peperoni437
+// The planner page. engine.js supplies readLayout(), plan() and LayoutError.
+
+(() => {
+  'use strict';
+
+  const POINT_LIMIT = 1000000;
+  const FILE_LIMIT = 65536;
+  const FILE_NAME = 'mesa-layout.json';
+  const DOWNLOAD_LIMIT = 8;
+  const ANNOUNCE_DELAY = 600;
+
+  // The area dimension that the windows divide.
+  const SPAN = { columns: 'width', rows: 'height' };
+
+  // Copies of Examples/desk.json and Examples/portrait.json.
+  const SAMPLES = {
+    desk: {
+      area: { x: -1920, y: 24, width: 1920, height: 1040 },
+      axis: 'columns',
+      gap: 16,
+      inset: 20,
+      tiles: [
+        { weight: 1, minimum: 520 },
+        { weight: 2, minimum: 660 },
+        { weight: 1, minimum: 390 },
+      ],
+    },
+    portrait: {
+      area: { x: 0, y: -1920, width: 1080, height: 1920 },
+      axis: 'rows',
+      gap: 10,
+      inset: 10,
+      tiles: [
+        { weight: 2, minimum: 440 },
+        { weight: 1, minimum: 300 },
+        { weight: 1, minimum: 500 },
+      ],
+    },
+  };
+
+  // ---------------------------------------------------------------- Strings
+
+  // British English lists have no comma before "and".
+  const LISTS = {
+    en: new Intl.ListFormat('en-GB', { type: 'conjunction' }),
+    es: new Intl.ListFormat('es', { type: 'conjunction' }),
+  };
+  const enList = (values) => LISTS.en.format(values.map(String));
+  const esList = (values) => LISTS.es.format(values.map(String));
+  const enPoints = (n) => (n === 1 ? '1 point' : `${n} points`);
+  const esPoints = (n) => (n === 1 ? '1 punto' : `${n} puntos`);
+
+  const STRINGS = {
+    en: {
+      window: (n) => `Window ${n}`,
+      minimumLabel: { columns: 'Minimum width', rows: 'Minimum height' },
+
+      sheet: (count, axis) => `Preview of ${count === 1 ? '1 window' : `${count} windows in ${axis}`}. The frames table has the exact values.`,
+      sheetError: 'Empty screen. The layout has a problem.',
+
+      explainSingle: 'One window takes all the space inside the margin.',
+      explainShares: 'Every window gets its relative share. No minimum changes the result.',
+      explainHeld: ({ number, minimum, share }, count) => `Window ${number} stays at its minimum of ${enPoints(minimum)}. Without it, its share would be ${share}. The rest goes to the other ${count === 2 ? 'window' : 'windows'}.`,
+      explainSeveral: (numbers) => `Windows ${enList(numbers)} stay at their minimums. Whatever is left goes to the rest.`,
+      spans(values, axis) {
+        const name = axis === 'columns' ? 'Width' : 'Height';
+        return values.length === 1 ? `${name} ${enPoints(values[0])}.` : `${name}s ${enList(values)} points.`;
+      },
+
+      byMinimum: 'Minimum',
+      byWeight: 'Relative size',
+      noFrames: 'There are no frames until the layout is valid.',
+      noRecipe: 'Fix the layout to get its recipe.',
+
+      fields: {
+        'area.width': 'Width',
+        'area.height': 'Height',
+        'area.x': 'Left (x)',
+        'area.y': 'Top (y)',
+        gap: 'Gap',
+        inset: 'Margin',
+      },
+      tileFields: {
+        weight: (n) => `Relative size of window ${n}`,
+        minimum: (n, axis) => `Minimum ${SPAN[axis]} of window ${n}`,
+      },
+      needsInteger: (field) => `${field} needs a whole number.`,
+      outOfRange: (field, min, max) => `${field} must be between ${min} and ${max}.`,
+      insufficient({ required, available, missing }, axis, count, { canGrow, canTrim }) {
+        const ways = [canTrim ? `reduce the total reserved space by ${enPoints(missing)}` : 'use fewer windows'];
+        if (canGrow) ways.unshift(`add ${enPoints(missing)}`);
+        return `${count === 1 ? 'This window needs' : 'These windows need'} ${enPoints(required)} of ${SPAN[axis]} and the screen has ${available}. To fit, ${ways.join(' or ')}.`;
+      },
+      fix: (axis, value) => `Set ${SPAN[axis]} to ${value}`,
+
+      copied: 'Recipe copied.',
+      selected: "Recipe selected. Use your browser's copy command.",
+      copyBusy: 'The previous copy has not finished. Check whether your browser is asking for permission.',
+      copyAgain: 'The current recipe was not copied. Press Copy again.',
+      downloading: 'Download started.',
+
+      opened: 'Recipe opened. Any extra fields were left out.',
+      openedTight: 'Recipe opened, but its windows do not fit. Adjust it above.',
+      unchanged: 'Your current layout has not changed.',
+      nothingPasted: 'Paste a recipe first.',
+      tooLarge: 'That recipe is larger than 64 KiB.',
+      notJson: 'That is not valid JSON.',
+      encoding: 'A field name has an invalid Unicode escape. Check the original JSON.',
+      depth: 'The recipe contains more than 512 levels of nested objects or arrays.',
+      duplicateKey: 'This recipe has a duplicate field. Keep only one value per field.',
+      unreadable: 'Could not read the file. Check that it is UTF-8 text.',
+      notAnObject: 'The recipe must be a JSON object.',
+      expected: { integer: 'a whole number', object: 'an object', array: 'a list', axis: 'columns or rows' },
+      recipeNeeds: (what, path) => `The recipe needs ${what} in ${path}.`,
+      recipeRange: (path, min, max) => `In the recipe, ${path} must be between ${min} and ${max}.`,
+      recipeCount: (min, max) => `The recipe must have between ${min} and ${max} windows.`,
+    },
+
+    es: {
+      window: (n) => `Ventana ${n}`,
+      minimumLabel: { columns: 'Ancho mínimo', rows: 'Alto mínimo' },
+
+      sheet: (count, axis) => `Vista previa de ${count === 1 ? '1 ventana' : `${count} ventanas en ${axis === 'columns' ? 'columnas' : 'filas'}`}. Consulta las medidas exactas en la tabla.`,
+      sheetError: 'Pantalla vacía. La disposición tiene un problema.',
+
+      explainSingle: 'Una sola ventana ocupa todo el espacio dentro del margen.',
+      explainShares: 'Cada ventana recibe su parte proporcional. Ningún mínimo cambia el resultado.',
+      explainHeld: ({ number, minimum, share }, count) => `La ventana ${number} se queda en su mínimo de ${esPoints(minimum)}. Sin él le ${share === 1 ? 'tocaría' : 'tocarían'} ${share}. ${count === 2 ? 'El resto es para la otra.' : 'El resto se reparte entre las demás.'}`,
+      explainSeveral: (numbers) => `Las ventanas ${esList(numbers)} se quedan en su mínimo. Lo que sobra es para el resto.`,
+      spans(values, axis) {
+        const name = axis === 'columns' ? 'Ancho' : 'Alto';
+        return values.length === 1 ? `${name} de ${esPoints(values[0])}.` : `${name}s de ${esList(values)} puntos.`;
+      },
+
+      byMinimum: 'Mínimo',
+      byWeight: 'Proporción',
+      noFrames: 'No se pueden calcular las medidas con estos valores.',
+      noRecipe: 'Corrige la disposición para generar el JSON.',
+
+      fields: {
+        'area.width': 'Ancho',
+        'area.height': 'Alto',
+        'area.x': 'Izquierda (x)',
+        'area.y': 'Arriba (y)',
+        gap: 'Separación',
+        inset: 'Margen',
+      },
+      tileFields: {
+        weight: (n) => `Tamaño relativo de la ventana ${n}`,
+        minimum: (n, axis) => `${axis === 'columns' ? 'Ancho' : 'Alto'} mínimo de la ventana ${n}`,
+      },
+      needsInteger: (field) => `Escribe un número entero en ${field}.`,
+      outOfRange: (field, min, max) => `${field} debe estar entre ${min} y ${max}.`,
+      insufficient({ required, available, missing }, axis, count, { canGrow, canTrim }) {
+        const ways = [canTrim ? `reduce en ${esPoints(missing)} el espacio total reservado` : 'usa menos ventanas'];
+        if (canGrow) ways.unshift(`añade ${esPoints(missing)}`);
+        return `${count === 1 ? 'Esta ventana necesita' : 'Estas ventanas necesitan'} ${esPoints(required)} de ${axis === 'columns' ? 'ancho' : 'alto'} y la pantalla tiene ${available}. Para que ${count === 1 ? 'quepa' : 'quepan'}, ${ways.join(' o ')}.`;
+      },
+      fix: (axis, value) => `Poner el ${axis === 'columns' ? 'ancho' : 'alto'} en ${value}`,
+
+      copied: 'JSON copiado.',
+      selected: 'JSON seleccionado. Usa la opción de copiar del navegador.',
+      copyBusy: 'La copia anterior no ha terminado. Comprueba si el navegador está pidiendo permiso.',
+      copyAgain: 'La disposición actual no se ha copiado. Pulsa Copiar otra vez.',
+      downloading: 'Descarga iniciada.',
+
+      opened: 'Disposición abierta. Solo se han conservado los campos necesarios.',
+      openedTight: 'Disposición abierta, pero sus ventanas no caben. Ajusta las medidas arriba.',
+      unchanged: 'Tu disposición actual no ha cambiado.',
+      nothingPasted: 'Primero pega una disposición en JSON.',
+      tooLarge: 'El JSON supera los 64 KiB.',
+      notJson: 'Eso no es un JSON válido.',
+      encoding: 'El nombre de un campo contiene una secuencia Unicode inválida. Revisa el JSON original.',
+      depth: 'El JSON tiene más de 512 niveles de objetos o listas anidados.',
+      duplicateKey: 'La disposición contiene un campo repetido. Deja un solo valor por campo.',
+      unreadable: 'No se ha podido leer el archivo. Comprueba que sea texto UTF-8.',
+      notAnObject: 'La disposición debe ser un objeto JSON.',
+      expected: { integer: 'un número entero', object: 'un objeto', array: 'una lista', axis: 'columns o rows' },
+      recipeNeeds: (what, path) => `La disposición necesita ${what} en ${path}.`,
+      recipeRange: (path, min, max) => `En el JSON, ${path} debe estar entre ${min} y ${max}.`,
+      recipeCount: (min, max) => `La disposición debe tener entre ${min} y ${max} ventanas.`,
+    },
+  };
+
+  // ------------------------------------------------------------------ State
+
+  const byId = (id) => document.getElementById(id);
+  const dom = {
+    bench: byId('bench'),
+    stage: byId('stage'),
+    sheet: byId('sheet'),
+    display: byId('display'),
+    displayGrip: byId('display-grip'),
+    widthLabel: byId('width-label'),
+    heightLabel: byId('height-label'),
+    originLabel: byId('origin-label'),
+    problem: byId('problem'),
+    problemText: byId('problem-text'),
+    fix: byId('fix'),
+    explain: byId('explain'),
+    reset: byId('reset'),
+    count: byId('count'),
+    windowList: byId('window-list'),
+    frames: byId('frames'),
+    recipe: byId('recipe'),
+    download: byId('download'),
+    copy: byId('copy'),
+    openForm: byId('open-form'),
+    openText: byId('open-text'),
+    openFile: byId('open-file'),
+    announcer: byId('announcer'),
+  };
+  const statusNodes = { share: byId('share-status'), open: byId('open-status') };
+
+  // The layout is the only source of truth. A field without a whole number holds null.
+  let layout = readLayout(SAMPLES.desk);
+  let start = readLayout(SAMPLES.desk);
+
+  // Derived from the layout by render().
+  let result = { frames: [], shares: [], error: null };
+
+  let language = 'en';
+  let strings = STRINGS.en;
+  // Each message is null or { text, tail, error }, where text is a function of the strings table.
+  const messages = { share: null, open: null };
+  const lastStatus = { share: '', open: '' }; // What each status node last said.
+  let statusTicket = 0; // Grows whenever a message is shown or retired.
+
+  let copying = false;
+  let copyPress = null; // The latest press of Copy, as { ticket, focus }.
+  const downloads = new Map(); // Recent recipes and their blob URLs, oldest first.
+
+  let scale = 1; // Preview pixels per point.
+  let drag = null;
+  let importTicket = 0;
+  let announceTimer = 0;
+
+  // ---------------------------------------------------------------- Helpers
+
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+  function setText(node, value) {
+    const text = String(value);
+    // Rewriting equal text would drop selections and repeat live regions.
+    if (node.textContent !== text) node.textContent = text;
+  }
+
+  function readPath(path) {
+    return path.split('.').reduce((node, key) => node[key], layout);
+  }
+
+  function writePath(path, value) {
+    const keys = path.split('.');
+    const last = keys.pop();
+    keys.reduce((node, key) => node[key], layout)[last] = value;
+  }
+
+  function parseField(input) {
+    const number = input.value.trim() === '' ? null : Number(input.value);
+    if (!Number.isInteger(number)) return null;
+    return number === 0 ? 0 : number; // Turns -0 into 0.
+  }
+
+  /** Every layout here lists its keys in the same order, so the text decides. */
+  function sameLayout(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  /** Add or remove children at the end only, so focus and pointer capture survive. */
+  function matchCount(parent, count, templateId) {
+    while (parent.children.length > count) parent.lastElementChild.remove();
+    while (parent.children.length < count) {
+      const copy = byId(templateId).content.cloneNode(true);
+      translate(copy);
+      parent.append(copy);
+    }
+  }
+
+  // --------------------------------------------------------------- Language
+
+  function preferredLanguage() {
+    const tags = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+    const codes = tags.map((tag) => tag.toLowerCase().split('-')[0]);
+    return codes.find((code) => code === 'es' || code === 'en') ?? 'en';
+  }
+
+  function translateEach(root, suffix, read, write) {
+    for (const node of root.querySelectorAll(`[data-es${suffix}]`)) {
+      const english = `data-en${suffix}`;
+      if (!node.hasAttribute(english)) node.setAttribute(english, read(node));
+      write(node, node.getAttribute(`data-${language}${suffix}`));
+    }
+  }
+
+  function translate(root) {
+    translateEach(root, '', (node) => node.textContent, setText);
+    for (const [suffix, attribute] of [['-label', 'aria-label'], ['-href', 'href']]) {
+      translateEach(
+        root,
+        suffix,
+        (node) => node.getAttribute(attribute),
+        (node, value) => node.setAttribute(attribute, value),
+      );
+    }
+  }
+
+  function applyLanguage(code) {
+    language = code;
+    strings = STRINGS[code];
+    document.documentElement.lang = code;
+    for (const button of document.querySelectorAll('[data-lang]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.lang === code));
+    }
+    translate(document);
+  }
+
+  function changeLanguage(code) {
+    applyLanguage(code);
+    render();
+    // An empty announcer means nothing has changed since the page loaded.
+    if (dom.announcer.textContent) scheduleAnnouncement();
+  }
+
+  // ---------------------------------------------------------------- Results
+
+  /** The smaller span a window would get without its minimum, or null if that changes nothing. */
+  function shareWithoutMinimum(index, frame) {
+    if (layout.tiles[index].minimum === 0) return null;
+    const tiles = layout.tiles.map((tile, i) => (i === index ? { ...tile, minimum: 0 } : tile));
+    const size = SPAN[layout.axis];
+    const share = plan({ ...layout, tiles })[index][size];
+    return share < frame[size] ? share : null;
+  }
+
+  function evaluate() {
+    try {
+      const frames = plan(layout);
+      const shares = frames.map((frame, index) => shareWithoutMinimum(index, frame));
+      return { frames, shares, error: null };
+    } catch (error) {
+      return { frames: [], shares: [], error };
+    }
+  }
+
+  const isHeld = (index) => (result.shares[index] ?? null) !== null;
+
+  function explanation() {
+    const count = layout.tiles.length;
+    if (count === 1) return strings.explainSingle;
+    const held = layout.tiles
+      .map(({ minimum }, index) => ({ number: index + 1, minimum, share: result.shares[index] }))
+      .filter((_, index) => isHeld(index));
+    if (held.length === 0) return strings.explainShares;
+    if (held.length === 1) return strings.explainHeld(held[0], count);
+    return strings.explainSeveral(held.map(({ number }) => number));
+  }
+
+  function fieldName(path) {
+    const tile = /^tiles\.(\d+)\.(\w+)$/.exec(path);
+    if (!tile) return strings.fields[path];
+    return strings.tileFields[tile[2]](Number(tile[1]) + 1, layout.axis);
+  }
+
+  function problemText({ code, details }) {
+    if (code === 'insufficientSpace') {
+      const count = layout.tiles.length;
+      return strings.insufficient(details, layout.axis, count, {
+        canGrow: availableFix() !== null,
+        // Every window keeps at least one point, however much is trimmed.
+        canTrim: details.available >= count,
+      });
+    }
+    const field = fieldName(details.path);
+    if (code === 'invalidInput') return strings.needsInteger(field);
+    return strings.outOfRange(field, details.min, details.max);
+  }
+
+  /** The dimension change that would solve the current problem, if the limits allow it. */
+  function availableFix() {
+    if (result.error?.code !== 'insufficientSpace') return null;
+    const { path, required } = result.error.details;
+    const origin = path === 'area.width' ? layout.area.x : layout.area.y;
+    return required <= POINT_LIMIT && origin + required <= POINT_LIMIT ? { path, required } : null;
+  }
+
+  function formatRecipe(source) {
+    // readLayout() keeps known fields only, so nothing else can leave the page.
+    const { area, axis, gap, inset, tiles } = readLayout(source);
+    const inline = (object) => `{${Object.entries(object).map(([key, value]) => `"${key}": ${value}`).join(', ')}}`;
+    return [
+      '{',
+      `  "area": ${inline(area)},`,
+      `  "axis": "${axis}",`,
+      `  "gap": ${gap},`,
+      `  "inset": ${inset},`,
+      '  "tiles": [',
+      tiles.map((tile) => `    ${inline(tile)}`).join(',\n'),
+      '  ]',
+      '}',
+    ].join('\n');
+  }
+
+  // -------------------------------------------------------------- Rendering
+
+  function render({ force = false } = {}) {
+    result = evaluate();
+    if (result.error) messages.share = null;
+    renderControls(force);
+    renderPreview();
+    renderFrames();
+    renderRecipe();
+    renderProblem();
+    setText(dom.explain, result.error ? '' : explanation());
+    renderMessage('share');
+    renderMessage('open');
+  }
+
+  function renderControls(force) {
+    matchCount(dom.windowList, layout.tiles.length, 'window-fields');
+    [...dom.windowList.children].forEach((row, index) => {
+      row.toggleAttribute('data-held', isHeld(index));
+      setText(row.querySelector('legend'), strings.window(index + 1));
+      setText(row.querySelector('.minimum-label'), strings.minimumLabel[layout.axis]);
+      for (const input of row.querySelectorAll('[data-field]')) {
+        input.dataset.path = `tiles.${index}.${input.dataset.field}`;
+      }
+    });
+
+    for (const input of document.querySelectorAll('[data-path]')) {
+      const value = readPath(input.dataset.path);
+      // Leave text that already means this value alone, or the caret would jump.
+      if (force || parseField(input) !== value) input.value = value ?? '';
+    }
+
+    dom.count.value = String(layout.tiles.length);
+    for (const radio of document.querySelectorAll('input[name="axis"]')) {
+      radio.checked = radio.value === layout.axis;
+    }
+    for (const button of document.querySelectorAll('[data-sample]')) {
+      const pressed = sameLayout(layout, SAMPLES[button.dataset.sample]);
+      button.setAttribute('aria-pressed', String(pressed));
+    }
+  }
+
+  function isSize(value) {
+    return value !== null && value >= 1 && value <= POINT_LIMIT;
+  }
+
+  function isOrigin(value, size) {
+    return value !== null && value >= -POINT_LIMIT && value + size <= POINT_LIMIT;
+  }
+
+  function renderPreview() {
+    const { area, axis } = layout;
+    const { frames, error } = result;
+    const hasOrigin = isOrigin(area.x, area.width) && isOrigin(area.y, area.height);
+
+    dom.sheet.hidden = !isSize(area.width) || !isSize(area.height);
+    dom.sheet.dataset.axis = axis;
+    dom.sheet.setAttribute('aria-label', error ? strings.sheetError : strings.sheet(frames.length, axis));
+    setText(dom.widthLabel, area.width ?? '');
+    setText(dom.heightLabel, area.height ?? '');
+    setText(dom.originLabel, hasOrigin ? `x ${area.x}, y ${area.y}` : '');
+
+    matchCount(dom.display, frames.length, 'window-preview');
+    [...dom.display.children].forEach(renderWindow);
+    fitSheet();
+  }
+
+  function renderWindow(node, index) {
+    const { area, axis } = layout;
+    const frame = result.frames[index];
+    const span = frame[SPAN[axis]];
+    const percent = (value, total) => `${(value / total) * 100}%`;
+
+    node.style.left = percent(frame.x - area.x, area.width);
+    node.style.top = percent(frame.y - area.y, area.height);
+    node.style.width = percent(frame.width, area.width);
+    node.style.height = percent(frame.height, area.height);
+
+    setText(node.querySelector('.title'), strings.window(index + 1));
+    setText(node.querySelector('.span'), span);
+    setText(node.querySelector('.size'), `${frame.width} × ${frame.height}`);
+
+    const reserve = node.querySelector('.reserve');
+    node.toggleAttribute('data-held', isHeld(index));
+    if (isHeld(index)) reserve.style.setProperty('--share', percent(result.shares[index], span));
+    else reserve.style.removeProperty('--share');
+
+    // The far edge of the last window never moves, so its grip works from the near edge.
+    const grip = node.querySelector('.grip');
+    grip.dataset.edge = index === result.frames.length - 1 ? 'start' : 'end';
+    grip.hidden = result.frames.length === 1;
+  }
+
+  function fitSheet() {
+    if (dom.sheet.hidden) return;
+    const { width, height } = layout.area;
+    const style = getComputedStyle(dom.stage);
+    const room = (total, before, after) => Math.max(0, total - parseFloat(before) - parseFloat(after));
+    const fitting = Math.min(
+      room(dom.stage.clientWidth, style.paddingLeft, style.paddingRight) / width,
+      room(dom.stage.clientHeight, style.paddingTop, style.paddingBottom) / height,
+    );
+    // Growing the scale under a moving pointer would make the corner run away from it.
+    scale = drag ? Math.min(drag.scale, fitting) : fitting;
+    dom.sheet.style.width = `${width * scale}px`;
+    dom.sheet.style.height = `${height * scale}px`;
+  }
+
+  function renderProblem() {
+    const { error } = result;
+    const fix = availableFix();
+    dom.bench.dataset.state = error ? 'error' : 'ok';
+    dom.problem.hidden = !error;
+    setText(dom.problemText, error ? problemText(error) : '');
+    dom.fix.hidden = !fix;
+    setText(dom.fix, fix ? strings.fix(layout.axis, fix.required) : '');
+
+    for (const input of document.querySelectorAll('[data-path]')) {
+      if (error?.details.path === input.dataset.path) {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', 'problem-text');
+      } else {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+      }
+    }
+  }
+
+  function renderFrames() {
+    const rows = result.error ? [emptyRow()] : result.frames.map(frameRow);
+    dom.frames.replaceChildren(...rows);
+  }
+
+  function emptyRow() {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 6;
+    cell.textContent = strings.noFrames;
+    row.append(cell);
+    return row;
+  }
+
+  function frameRow({ x, y, width, height }, index) {
+    const row = document.createElement('tr');
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = strings.window(index + 1);
+    row.append(heading);
+    row.toggleAttribute('data-held', isHeld(index));
+    for (const value of [x, y, width, height, isHeld(index) ? strings.byMinimum : strings.byWeight]) {
+      const cell = document.createElement('td');
+      cell.textContent = String(value);
+      row.append(cell);
+    }
+    return row;
+  }
+
+  function renderRecipe() {
+    const failed = Boolean(result.error);
+    setText(dom.recipe, failed ? strings.noRecipe : formatRecipe(layout));
+    dom.copy.disabled = failed;
+    dom.download.disabled = failed;
+  }
+
+  function renderMessage(kind) {
+    const node = statusNodes[kind];
+    const message = messages[kind];
+    const text = message ? message.text(strings) + message.tail : '';
+    setText(node, text);
+    if (text) lastStatus[kind] = text;
+    if (message?.error) node.dataset.kind = 'error';
+    else delete node.dataset.kind;
+  }
+
+  function showMessage(kind, text, error = false) {
+    statusTicket += 1;
+    if (!error) messages.open = null;
+    // A live region may ignore equal text, so a repeat ends in a no-break space.
+    const tail = lastStatus[kind] === text(strings) ? '\xa0' : '';
+    messages[kind] = { text, tail, error };
+    renderMessage('share');
+    renderMessage('open');
+  }
+
+  function scheduleAnnouncement() {
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => setText(dom.announcer, summary()), ANNOUNCE_DELAY);
+  }
+
+  function summary() {
+    if (result.error) return problemText(result.error);
+    const spans = result.frames.map((frame) => frame[SPAN[layout.axis]]);
+    return `${explanation()} ${strings.spans(spans, layout.axis)}`;
+  }
+
+  // ---------------------------------------------------------------- Changes
+
+  /** Show a layout that has just changed and retire everything said about the old one. */
+  function commit(options) {
+    importTicket += 1; // A file still being read must not replace this change.
+    statusTicket += 1; // Nor may a copy still being written report on it.
+    messages.share = null;
+    messages.open = null;
+    render(options);
+    scheduleAnnouncement();
+  }
+
+  /** Any change that does not come from a drag ends the drag in progress. */
+  function edit(path, value) {
+    endDrag();
+    writePath(path, value);
+    commit();
+  }
+
+  function load(source) {
+    endDrag();
+    layout = readLayout(source);
+    start = readLayout(source);
+    // Unreadable text in a number field looks empty to scripts, so write them all.
+    commit({ force: true });
+  }
+
+  function changeCount(count) {
+    const tiles = layout.tiles.slice(0, count);
+    while (tiles.length < count) tiles.push({ weight: 1, minimum: 0 });
+    edit('tiles', tiles);
+  }
+
+  function applyFix() {
+    const fix = availableFix();
+    if (!fix) return;
+    edit(fix.path, fix.required);
+    // The button is hidden now. Focusing a field instead would open the keyboard on phones.
+    dom.stage.focus({ preventScroll: true });
+  }
+
+  function stepByTen(event) {
+    const direction = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+    const input = event.target.closest('[data-path]');
+    if (!input || !direction || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    // Prevented in every case, because the browser's own step would rewrite the text too.
+    event.preventDefault();
+    const current = parseField(input);
+    // An empty field counts from 0. Anything else that is not a whole number is left to fix by hand.
+    if (current === null && (input.value !== '' || input.validity.badInput)) return;
+    const next = (current ?? 0) + 10 * direction;
+    const value = String(clamp(next, Number(input.min), Number(input.max)));
+    if (input.value === value) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // --------------------------------------------------------------- Dragging
+
+  /** Each kind of drag turns a pointer offset into the [path, value] pairs it sets. */
+  function displayDrag() {
+    const { x, y, width, height } = layout.area;
+    const startScale = scale;
+    // The stage centers the sheet, so its corner moves half as far as the size changes.
+    const resize = (size, delta, origin) => clamp(
+      Math.round(size + (2 * delta) / startScale),
+      1,
+      Math.max(1, Math.min(POINT_LIMIT, POINT_LIMIT - (origin ?? 0))),
+    );
+    return (dx, dy) => [
+      ['area.width', resize(width, dx, x)],
+      ['area.height', resize(height, dy, y)],
+    ];
+  }
+
+  function windowDrag(grip) {
+    const { axis, tiles } = layout;
+    const index = [...dom.display.children].indexOf(grip.closest('.window'));
+    const span = result.frames[index][SPAN[axis]];
+    const { minimum } = tiles[index];
+    const largest = largestMinimum(index);
+    const direction = grip.dataset.edge === 'start' ? -1 : 1;
+    const startScale = scale;
+    return (dx, dy) => {
+      const delta = direction * (axis === 'columns' ? dx : dy);
+      const target = clamp(Math.round(span + delta / startScale), 0, largest);
+      // Growing starts from the span on screen. Otherwise the minimum can only stay or go down,
+      // or shrinking a window that is wider than its minimum would raise that minimum.
+      const value = target > span ? target : Math.min(minimum, target);
+      return [[`tiles.${index}.minimum`, value]];
+    };
+  }
+
+  function largestMinimum(index) {
+    const { area, axis, gap, inset, tiles } = layout;
+    const others = tiles
+      .filter((_, i) => i !== index)
+      .reduce((sum, tile) => sum + Math.max(tile.minimum, 1), 0);
+    return area[SPAN[axis]] - 2 * inset - (tiles.length - 1) * gap - others;
+  }
+
+  function startDrag(event) {
+    const grip = event.target.closest('.grip, .display-grip');
+    if (!grip || drag || !event.isPrimary || event.button !== 0 || scale <= 0) return;
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    drag = {
+      grip,
+      scale,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      changesAt: grip === dom.displayGrip ? displayDrag() : windowDrag(grip),
+    };
+    dom.sheet.dataset.dragging = 'true';
+  }
+
+  function moveDrag(event) {
+    if (event.pointerId !== drag?.pointerId) return;
+    const changes = drag
+      .changesAt(event.clientX - drag.x, event.clientY - drag.y)
+      .filter(([path, value]) => readPath(path) !== value);
+    if (changes.length === 0) return;
+    for (const [path, value] of changes) writePath(path, value);
+    commit();
+  }
+
+  function finishDrag(event) {
+    if (event.pointerId === drag?.pointerId) endDrag();
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    const { grip, pointerId } = drag;
+    // Cleared first, because releasing the capture reports back to finishDrag().
+    drag = null;
+    delete dom.sheet.dataset.dragging;
+    if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId);
+    fitSheet();
+  }
+
+  // ---------------------------------------------------------------- Sharing
+
+  /** The recipe for the current layout, or null when it has no valid plan. */
+  function currentRecipe() {
+    try {
+      plan(layout);
+      return formatRecipe(layout);
+    } catch {
+      return null;
+    }
+  }
+
+  async function copyRecipe() {
+    const recipe = currentRecipe();
+    if (recipe === null) return;
+    // Two writes could land out of order, and a queued one would outlive its user gesture.
+    if (copying) showMessage('share', (s) => s.copyBusy);
+    copyPress = { ticket: statusTicket, focus: document.activeElement };
+    if (copying) return;
+
+    copying = true;
+    let copied = true;
+    try {
+      // navigator.clipboard is missing on insecure pages, which also lands in the catch.
+      await navigator.clipboard.writeText(recipe);
+    } catch {
+      copied = false;
+    }
+    copying = false;
+
+    // An edit, a download or any other message since the last press is newer than this result.
+    if (copyPress.ticket !== statusTicket) return;
+    if (copied && recipe === currentRecipe()) {
+      showMessage('share', (s) => s.copied);
+    } else if (!copied && copyPress.focus === document.activeElement) {
+      getSelection().selectAllChildren(dom.recipe);
+      showMessage('share', (s) => s.selected);
+    } else {
+      // The write held an older recipe, or it failed and selecting now would disturb another field.
+      showMessage('share', (s) => s.copyAgain);
+    }
+  }
+
+  /**
+   * A save dialog can stay open for any length of time, so URLs expire by number and not by age.
+   * Repeating a download reuses its URL.
+   */
+  function downloadUrl(recipe) {
+    const url = downloads.get(recipe)
+      ?? URL.createObjectURL(new Blob([`${recipe}\n`], { type: 'application/json' }));
+    downloads.delete(recipe); // Setting it again makes it the newest.
+    downloads.set(recipe, url);
+    if (downloads.size > DOWNLOAD_LIMIT) {
+      const [oldest, expired] = downloads.entries().next().value;
+      downloads.delete(oldest);
+      URL.revokeObjectURL(expired);
+    }
+    return url;
+  }
+
+  function downloadRecipe() {
+    const recipe = currentRecipe();
+    if (recipe === null) return;
+    const link = document.createElement('a');
+    link.href = downloadUrl(recipe);
+    link.download = FILE_NAME;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    showMessage('share', (s) => s.downloading);
+  }
+
+  // ---------------------------------------------------------------- Opening
+
+  function rejectRecipe(reason) {
+    showMessage('open', (s) => `${reason(s)} ${s.unchanged}`, true);
+  }
+
+  /** Describe a failed import by path and limits only, never by quoting the input. */
+  function recipeProblem(s, error) {
+    if (!(error instanceof LayoutError)) return s.notJson;
+    if (error.code === 'duplicateKey') return s.duplicateKey;
+    if (error.code === 'encoding') return s.encoding;
+    if (error.code === 'depth') return s.depth;
+    const { path, expected, min, max } = error.details;
+    const name = path.replace(/\.(\d+)/g, '[$1]');
+    if (error.code === 'invalidInput') {
+      return path === '' ? s.notAnObject : s.recipeNeeds(s.expected[expected], name);
+    }
+    return path === 'tiles' ? s.recipeCount(min, max) : s.recipeRange(name, min, max);
+  }
+
+  /** Validate the syntax before scanning for ambiguous fields and excessive nesting. */
+  function parseRecipeJSON(text) {
+    const value = JSON.parse(text);
+    // Swift reads field names on these objects, skipping the contents of unknown fields.
+    // In Unicode mode a matched surrogate is necessarily unpaired.
+    function checkKeys(object) {
+      if (!object || typeof object !== 'object' || Array.isArray(object)) return;
+      if (Object.keys(object).some((key) => /[\uD800-\uDFFF]/u.test(key))) {
+        throw new LayoutError('encoding', 'Invalid field name.');
+      }
+    }
+    checkKeys(value);
+    checkKeys(value?.area);
+    if (Array.isArray(value?.tiles)) value.tiles.forEach(checkKeys);
+
+    let depth = 0;
+    const objects = [];
+    for (let i = 0; i < text.length; i += 1) {
+      if (text[i] === '{' || text[i] === '[') {
+        depth += 1;
+        if (depth > 512) throw new LayoutError('depth', 'Layout nesting exceeds 512.');
+        if (text[i] === '{') objects.push(new Set());
+      } else if (text[i] === '}' || text[i] === ']') {
+        depth -= 1;
+        if (text[i] === '}') objects.pop();
+      } else if (text[i] === '"') {
+        const start = i;
+        i += 1;
+        while (text[i] !== '"') {
+          if (text[i] === '\\') i += 1;
+          i += 1;
+        }
+        let next = i + 1;
+        while (next < text.length && /\s/.test(text[next])) next += 1;
+        // Only an object key can be followed by a colon in valid JSON.
+        if (text[next] !== ':') continue;
+        const key = JSON.parse(text.slice(start, i + 1)).normalize('NFC');
+        const keys = objects[objects.length - 1];
+        if (keys.has(key)) throw new LayoutError('duplicateKey', 'Duplicate recipe field.');
+        keys.add(key);
+      }
+    }
+    return value;
+  }
+
+  function openRecipe(text) {
+    let recipe;
+    let fits = true;
+    try {
+      // Keep BOM handling identical for pasted text and decoded files.
+      recipe = readLayout(parseRecipeJSON(text.replace(/^\uFEFF/, '')));
+      plan(recipe);
+    } catch (error) {
+      // A recipe that is merely too tight can be repaired with the controls.
+      if (error.code !== 'insufficientSpace') {
+        rejectRecipe((s) => recipeProblem(s, error));
+        return;
+      }
+      fits = false;
+    }
+    load(recipe);
+    dom.openText.value = '';
+    showMessage('open', (s) => (fits ? s.opened : s.openedTight));
+    // The form sits below the preview, so bring the opened layout into view.
+    dom.stage.focus();
+  }
+
+  function openPasted(event) {
+    event.preventDefault();
+    importTicket += 1;
+    const text = dom.openText.value;
+    if (text.length > FILE_LIMIT || new TextEncoder().encode(text).length > FILE_LIMIT) {
+      rejectRecipe((s) => s.tooLarge);
+    } else if (text.trim() === '') rejectRecipe((s) => s.nothingPasted);
+    else openRecipe(text);
+  }
+
+  async function openChosenFile() {
+    const file = dom.openFile.files[0];
+    if (!file) return;
+    // The File outlives the field, and an empty field lets the same file be chosen again.
+    dom.openFile.value = '';
+    importTicket += 1;
+    const ticket = importTicket;
+    if (file.size > FILE_LIMIT) {
+      rejectRecipe((s) => s.tooLarge);
+      return;
+    }
+    let text = null;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+    } catch {
+      // Reported below, unless something newer has happened.
+    }
+    if (ticket !== importTicket) return;
+    if (text === null) rejectRecipe((s) => s.unreadable);
+    else openRecipe(text);
+  }
+
+  // ----------------------------------------------------------------- Events
+
+  function listen() {
+    document.addEventListener('input', ({ target }) => {
+      if (target.dataset.path) edit(target.dataset.path, parseField(target));
+    });
+    document.addEventListener('keydown', stepByTen);
+    document.addEventListener('change', ({ target }) => {
+      if (target.name === 'axis') edit('axis', target.value);
+    });
+    dom.count.addEventListener('change', () => changeCount(Number(dom.count.value)));
+
+    for (const button of document.querySelectorAll('[data-lang]')) {
+      button.addEventListener('click', () => changeLanguage(button.dataset.lang));
+    }
+    for (const button of document.querySelectorAll('[data-sample]')) {
+      button.addEventListener('click', () => load(SAMPLES[button.dataset.sample]));
+    }
+    dom.reset.addEventListener('click', () => load(start));
+    dom.fix.addEventListener('click', applyFix);
+
+    dom.sheet.addEventListener('pointerdown', startDrag);
+    dom.sheet.addEventListener('pointermove', moveDrag);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      dom.sheet.addEventListener(type, finishDrag);
+    }
+    new ResizeObserver(fitSheet).observe(dom.stage);
+
+    dom.copy.addEventListener('click', copyRecipe);
+    dom.download.addEventListener('click', downloadRecipe);
+    dom.openForm.addEventListener('submit', openPasted);
+    dom.openFile.addEventListener('change', openChosenFile);
+  }
+
+  applyLanguage(preferredLanguage());
+  render({ force: true });
+  listen();
+})();
+</script>
+</body>
+</html>
+<!--
+MIT License
+
+Copyright (c) 2026 peperoni437
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
