@@ -152,7 +152,10 @@ final class Controller: NSObject, NSApplicationDelegate {
                 "Actual sizes may change to fit app limits.",
                 "Las medidas pueden variar según los límites de cada app.")
             alert(display.label, detail + "\n\n" + note, drawing: Preview(area: display.area, frames: frames))
-        } catch { explain(error) }
+            summary = text("Preview ready", "Vista previa lista")
+        } catch {
+            explain(error, status: text("Could not preview layout", "No se pudo mostrar la vista previa"))
+        }
     }
 
     func exportPlan() {
@@ -178,8 +181,11 @@ final class Controller: NSObject, NSApplicationDelegate {
             NSApp.activate()
             if panel.runModal() == .OK, let url = panel.url {
                 try data.write(to: url, options: .atomic)
+                summary = text("Layout exported", "Disposición exportada")
             }
-        } catch { explain(error) }
+        } catch {
+            explain(error, status: text("Could not export layout", "No se pudo exportar la disposición"))
+        }
     }
 
     private func alert(_ title: String, _ detail: String, drawing: NSView? = nil) {
@@ -192,7 +198,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         _ = box.runModal()
     }
 
-    private func explain(_ error: Error) {
+    private func explain(_ error: Error, status: String = text("Could not arrange", "No se pudo organizar")) {
         var detail: String
         let failure = error as? ArrangementFailure
         let cause = failure?.reason ?? error
@@ -229,7 +235,7 @@ final class Controller: NSObject, NSApplicationDelegate {
         if let failure, !failure.unrestored.isEmpty {
             detail += "\n\n" + undoWarning(failure.unrestored)
         }
-        summary = text("Could not arrange", "No se pudo organizar")
+        summary = status
         alert("Mesa IA", detail)
     }
 
