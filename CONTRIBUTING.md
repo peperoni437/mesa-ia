@@ -31,6 +31,14 @@ Set `MESA_BUILD_DIR` to an absolute, dedicated directory if you want to redirect
 
 The preview in the README is generated. If you change the renderer deliberately, run `bash Scripts/compiler.sh` and regenerate the file with `.build/mesa/mesa-plan --svg Examples/desk.json > docs/desk.svg`. Inspect the result, run all checks and explain the visual change.
 
+## Check the browser planner
+
+Open `docs/index.html` locally. Its JavaScript implementation of `Layout.frames()` runs independently of the Mac app. Keep `layout-engine` free of DOM calls and put interface changes in `layout-app`. Node.js 18 or later is only needed for the browser checks. The Swift targets and app bundle use neither these scripts nor the page.
+
+Run `node Scripts/browser/check.mjs` to compare the engine with [Swift reference cases](Scripts/browser/swift-vectors.json), check the UI script's syntax and verify the three Content Security Policy (CSP) hashes. The check never launches the UI. Try both languages in a browser and compare a downloaded recipe with `mesa-plan`.
+
+After editing either inline script or the stylesheet, run `node Scripts/browser/check.mjs --hashes`. Review the changes, copy the new hashes into the matching `script-src` and `style-src` directives in the CSP meta tag, then rerun the check without `--hashes`. Whitespace inside the tags counts. Both commands leave the page untouched.
+
 ## Manual checks before a release
 
 Use disposable windows with no sensitive content. The automated suite does not grant system permissions or interact with the live desktop.
