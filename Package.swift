@@ -15,6 +15,7 @@ var targets: [Target] = [
 #if os(macOS)
     products.append(.executable(name: "MesaIA", targets: ["MesaIA"]))
     targets.append(.executableTarget(name: "MesaIA", dependencies: ["MesaLayout"]))
+    targets.append(.testTarget(name: "MesaIATests", dependencies: ["MesaIA"]))
 #endif
 
 let package = Package(

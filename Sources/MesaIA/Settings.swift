@@ -1,8 +1,37 @@
 import Foundation
 import MesaLayout
 
+private var usesSpanish: Bool { Locale.preferredLanguages.first?.hasPrefix("es") == true }
+
 func text(_ english: String, _ spanish: String) -> String {
-    Locale.preferredLanguages.first?.hasPrefix("es") == true ? spanish : english
+    usesSpanish ? spanish : english
+}
+
+enum WindowCommand {
+    case arrange, undo
+
+    func title(spanish: Bool = usesSpanish) -> String {
+        switch self {
+        case .arrange: spanish ? "Organizar ventanas" : "Arrange windows"
+        case .undo: spanish ? "Deshacer la última disposición" : "Undo last layout"
+        }
+    }
+}
+
+// A successful new arrangement replaces the only undo snapshot. Always name the interrupted command.
+func accessibilityHint(for command: WindowCommand?, detailed: Bool, spanish: Bool = usesSpanish) -> String {
+    let instruction: String
+    if detailed {
+        instruction =
+            spanish
+            ? "Abre Privacidad y seguridad, elige Accesibilidad y activa Mesa IA."
+            : "Open Privacy & Security, select Accessibility and enable Mesa IA."
+    } else {
+        instruction = spanish ? "Activa Accesibilidad para Mesa IA." : "Enable Accessibility for Mesa IA."
+    }
+    guard let command else { return instruction }
+    let title = command.title(spanish: spanish)
+    return instruction + (spanish ? " Después elige «\(title)»." : " Then choose “\(title)”.")
 }
 
 struct WindowSlot: Codable {

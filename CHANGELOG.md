@@ -1,5 +1,10 @@
 # Change log
 
+## 1.0.1
+
+- After an interrupted undo, the English and Spanish Accessibility prompts now direct you back to **Undo last layout**. Starting another arrangement could replace the saved window positions.
+- Clarified that the JSON examples use values beyond the menu presets.
+
 ## 1.0.0
 
 First public edition of Mesa IA, adapted from a fixed three-window setup.

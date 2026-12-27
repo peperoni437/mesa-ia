@@ -52,13 +52,13 @@ extension Controller {
             return menu
         }
 
-        menu.command(text("Arrange windows", "Organizar ventanas") + (hotkey ? "     ⌃⌥⌘3" : "")) {
+        menu.command(WindowCommand.arrange.title() + (hotkey ? "     ⌃⌥⌘3" : "")) {
             [weak self] in
             self?.arrange()
         }
         menu.command(text("Preview…", "Vista previa…")) { [weak self] in self?.preview() }
         menu.command(text("Export layout…", "Exportar disposición…")) { [weak self] in self?.exportPlan() }
-        menu.command(text("Undo last layout", "Deshacer la última disposición"), enabled: undo) {
+        menu.command(WindowCommand.undo.title(), enabled: undo) {
             [weak self] in
             self?.undo()
         }

@@ -82,23 +82,18 @@ final class Controller: NSObject, NSApplicationDelegate {
         }
     }
 
-    func askForAccessibility() {
+    func askForAccessibility(for command: WindowCommand? = nil) {
+        summary = accessibilityHint(for: command, detailed: false)
+        refresh()
         guard !prompted else {
             alert(
                 text("Grant Accessibility in System Settings", "Activa Accesibilidad en Ajustes del Sistema"),
-                text(
-                    "Open Privacy & Security, select Accessibility and enable Mesa IA. Then choose Arrange again.",
-                    "Abre Privacidad y seguridad, elige Accesibilidad y activa Mesa IA. Después vuelve a elegir Organizar."
-                ))
+                accessibilityHint(for: command, detailed: true))
             return
         }
         prompted = true
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(opts)
-        summary = text(
-            "Grant Accessibility, then choose Arrange again",
-            "Activa Accesibilidad y vuelve a elegir Organizar")
-        refresh()
     }
 
     func chooseApplication(replacing index: Int?) {
@@ -259,7 +254,7 @@ final class Controller: NSObject, NSApplicationDelegate {
             return
         }
         guard AXIsProcessTrusted() else {
-            askForAccessibility()
+            askForAccessibility(for: .arrange)
             return
         }
         busy = true
@@ -288,7 +283,7 @@ final class Controller: NSObject, NSApplicationDelegate {
     func undo() {
         guard !busy, let snapshot = previous else { return }
         guard AXIsProcessTrusted() else {
-            askForAccessibility()
+            askForAccessibility(for: .undo)
             return
         }
         busy = true

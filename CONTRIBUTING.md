@@ -37,6 +37,7 @@ Use disposable windows with no sensitive content. The automated suite does not g
 
 - With Accessibility disabled, launch the local app. Verify that nothing moves. Preview and export a layout, then run the exported JSON through the CLI.
 - With access granted, try two resizable windows and set one to 2×. Undo and compare their previous positions and sizes.
+- After arranging, revoke Accessibility and choose **Undo last layout**. Check the first and repeated permission prompts in English and Spanish. Restore access and choose **Undo last layout** again. Verify both original frames.
 - Choose one browser twice. Confirm two windows move and a third untouched window stays put.
 - Repeat on a monitor to the left of the primary and a vertical display above it. Pin a monitor and disconnect it. Another display should not silently take over.
 - Test a window with a large minimum, a missing app, a minimized window and a full-screen window. Check rollback and any warnings.

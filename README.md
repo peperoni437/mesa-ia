@@ -10,6 +10,8 @@ Arrange a set of Mac windows with one shortcut. Give your editor twice the space
 
 This preview comes from [desk.json](Examples/desk.json). The same Swift code drives the menu bar app, the command-line planner and the reusable [MesaLayout](Sources/MesaLayout) library. No accounts, model APIs or third-party packages are required.
 
+The JSON examples use some sizes and spacing values outside the menu presets. To reproduce your own settings in the planner, choose **Export layout**.
+
 ## Try it without moving windows
 
 Use a Swift 6 toolchain. On macOS, [Apple's Command Line Tools](https://developer.apple.com/xcode/resources/) are enough. From the repository root, run
@@ -40,6 +42,8 @@ The script generates the icon, builds for your current CPU architecture, signs t
 3. Choose **Display** and **Layout**. Check **Preview** to see expected sizes before any app is touched.
 4. Choose **Arrange windows**. On the first attempt, [grant Accessibility access](https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac) if you trust this build, then choose Arrange again.
 5. Turn on **⌃⌥⌘3** if you want a global shortcut. **Undo last layout** restores the latest successful arrangement's captured positions and sizes while the app remains open.
+
+If **Undo last layout** asks for Accessibility, grant access and choose **Undo last layout** again. Each successful **Arrange windows** replaces the saved positions.
 
 ## Set up your desk
 

@@ -10,6 +10,8 @@ Organiza varias ventanas del Mac con un atajo. Puedes dar a tu editor el doble d
 
 La vista previa se genera a partir de [desk.json](Examples/desk.json). La app, el programa de terminal y la biblioteca [MesaLayout](Sources/MesaLayout) usan el mismo motor Swift. Funciona sin cuentas, claves de IA ni dependencias de terceros.
 
+Los ejemplos en JSON usan algunas medidas y separaciones que el menú no ofrece. Para reproducir tus propios ajustes en el terminal, elige **Exportar disposición**.
+
 ## Pruébala sin mover ventanas
 
 Necesitas Swift 6. En macOS bastan las [herramientas de línea de comandos de Apple](https://developer.apple.com/xcode/resources/). Desde la carpeta del proyecto, ejecuta
@@ -40,6 +42,8 @@ El script genera el icono, compila para la arquitectura del equipo, firma la app
 3. Elige **Pantalla** y **Disposición**. Comprueba los tamaños en **Vista previa**.
 4. Pulsa **Organizar ventanas**. La primera vez, si confías en la app, [activa el permiso de Accesibilidad](https://support.apple.com/es-es/guide/mac-help/mh43185/mac) y vuelve a pulsar Organizar.
 5. Si quieres usar el atajo global, activa **⌃⌥⌘3**. Con **Deshacer la última disposición** puedes volver a las posiciones y tamaños anteriores mientras la app siga abierta.
+
+Si **Deshacer la última disposición** te pide Accesibilidad, concede el permiso y vuelve a elegir **Deshacer la última disposición**. Cada vez que **Organizar ventanas** termina con éxito, sustituye las posiciones guardadas.
 
 ## Ajustes útiles
 

@@ -3,6 +3,9 @@ set -euo pipefail
 source "$(dirname "$0")/compiler.sh"
 swiftc "${linked[@]}" -parse-as-library -D STANDALONE Tests/MesaLayoutTests/*.swift -o "$out/checks"
 "$out/checks"
+swiftc "${linked[@]}" -parse-as-library -D STANDALONE Sources/MesaIA/Settings.swift \
+    Tests/MesaIATests/*.swift -o "$out/access-checks"
+"$out/access-checks"
 plan="$out/mesa-plan"
 "$plan" > "$out/default.json"
 "$plan" - < Examples/desk.json > "$out/stdin.json"
